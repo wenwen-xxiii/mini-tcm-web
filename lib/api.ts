@@ -1,0 +1,252 @@
+import type {
+  Component,
+  DashboardStats,
+  PaginatedResponse,
+  TestCase,
+  TestCaseStatus,
+  TestCaseStatusFilter,
+  TestRun,
+  User,
+} from "@/lib/types";
+
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
+const API_ORIGIN = API_URL.replace(/\/api\/?$/, "");
+
+export class ApiError extends Error {
+  status: number;
+  errors?: Record<string, string[]>;
+
+  constructor(
+    message: string,
+    status: number,
+    errors?: Record<string, string[]>
+  ) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.errors = errors;
+  }
+}
+
+function getXsrfToken(): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith("XSRF-TOKEN="));
+  if (!match) return null;
+  return decodeURIComponent(match.split("=").slice(1).join("="));
+}
+
+async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const xsrfToken = getXsrfToken();
+
+  const response = await fetch(`${API_URL}${path}`, {
+    ...init,
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(xsrfToken ? { "X-XSRF-TOKEN": xsrfToken } : {}),
+      ...init?.headers,
+    },
+  });
+
+  if (!response.ok) {
+    let message = `Request failed with status ${response.status}`;
+    let errors: Record<string, string[]> | undefined;
+    try {
+      const body = await response.json();
+      if (body?.message) {
+        message = body.message;
+      }
+      if (body?.errors && typeof body.errors === "object") {
+        errors = body.errors;
+      }
+    } catch {
+      // Ignore non-JSON error bodies
+    }
+    throw new ApiError(message, response.status, errors);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  return response.json() as Promise<T>;
+}
+
+// Auth (Sanctum SPA)
+
+export async function fetchCsrfCookie(): Promise<void> {
+  const response = await fetch(`${API_ORIGIN}/sanctum/csrf-cookie`, {
+    method: "GET",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+    },
+  });
+  if (!response.ok) {
+    throw new ApiError("Failed to initialize CSRF cookie.", response.status);
+  }
+}
+
+export async function login(payload: {
+  email: string;
+  password: string;
+}): Promise<User> {
+  await fetchCsrfCookie();
+  const json = await apiFetch<{ user: User }>("/login", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return json.user;
+}
+
+export async function logout(): Promise<void> {
+  await apiFetch<{ message: string }>("/logout", {
+    method: "POST",
+  });
+}
+
+export async function getCurrentUser(): Promise<User> {
+  return apiFetch<User>("/user");
+}
+
+// Stats
+
+export async function getStats(): Promise<DashboardStats> {
+  return apiFetch<DashboardStats>("/stats");
+}
+
+// Components
+
+export async function getComponents(params?: {
+  page?: number;
+  search?: string;
+}): Promise<PaginatedResponse<Component>> {
+  const query = new URLSearchParams();
+  if (params?.page && params.page > 1) {
+    query.set("page", String(params.page));
+  }
+  if (params?.search && params.search.trim() !== "") {
+    query.set("search", params.search.trim());
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+  return apiFetch<PaginatedResponse<Component>>(`/components${suffix}`);
+}
+
+export async function getComponent(id: string | number): Promise<Component> {
+  const json = await apiFetch<{ data: Component }>(`/components/${id}`);
+  return json.data;
+}
+
+export interface CreateComponentPayload {
+  name: string;
+  route: string;
+  description: string;
+}
+
+export async function createComponent(
+  payload: CreateComponentPayload
+): Promise<Component> {
+  const json = await apiFetch<{ data: Component }>("/components", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return json.data;
+}
+
+export async function deleteComponent(id: string | number): Promise<void> {
+  await apiFetch<void>(`/components/${id}`, {
+    method: "DELETE",
+  });
+}
+
+// Test Cases
+
+export async function getTestCases(
+  componentId: string | number,
+  status: TestCaseStatusFilter = "all"
+): Promise<TestCase[]> {
+  const query = status !== "all" ? `?status=${encodeURIComponent(status)}` : "";
+  const json = await apiFetch<{ data: TestCase[] }>(
+    `/components/${componentId}/test-cases${query}`
+  );
+  return json.data;
+}
+
+export interface CreateTestCasePayload {
+  title: string;
+  steps: string[];
+  expected_result: string;
+  status?: TestCaseStatus;
+}
+
+export async function createTestCase(
+  componentId: string | number,
+  payload: CreateTestCasePayload
+): Promise<TestCase> {
+  const json = await apiFetch<{ data: TestCase }>(
+    `/components/${componentId}/test-cases`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+  return json.data;
+}
+
+export interface UpdateTestCasePayload {
+  title?: string;
+  steps?: string[];
+  expected_result?: string;
+  status?: TestCaseStatus;
+}
+
+export async function updateTestCase(
+  testCaseId: string | number,
+  payload: UpdateTestCasePayload
+): Promise<TestCase> {
+  const json = await apiFetch<{ data: TestCase }>(`/test-cases/${testCaseId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+  return json.data;
+}
+
+export async function deleteTestCase(
+  testCaseId: string | number
+): Promise<void> {
+  await apiFetch<void>(`/test-cases/${testCaseId}`, {
+    method: "DELETE",
+  });
+}
+
+// Test Runs
+
+export async function getComponentRuns(
+  componentId: string | number
+): Promise<TestRun[]> {
+  const json = await apiFetch<{ data: TestRun[] }>(
+    `/components/${componentId}/runs`
+  );
+  return json.data;
+}
+
+export async function startTestRun(
+  componentId: string | number
+): Promise<TestRun> {
+  const json = await apiFetch<{ data: TestRun }>(
+    `/components/${componentId}/runs`,
+    {
+      method: "POST",
+    }
+  );
+  return json.data;
+}
+
+export async function getTestRun(runId: string | number): Promise<TestRun> {
+  const json = await apiFetch<{ data: TestRun }>(`/runs/${runId}`);
+  return json.data;
+}

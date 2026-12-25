@@ -1,69 +1,310 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import {
+  AlertCircle,
+  Boxes,
+  CheckCircle2,
+  ClipboardList,
+  PlayCircle,
+  RefreshCw,
+} from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
+
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getStats } from "@/lib/api";
+
+const chartConfig: ChartConfig = {
+  count: {
+    label: "Count",
+    color: "hsl(var(--primary))",
+  },
+};
+
+export default function DashboardPage() {
+  const {
+    data: stats,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useQuery({
+    queryKey: ["stats"],
+    queryFn: getStats,
+  });
+
+  const testCaseChartData = stats
+    ? [
+        {
+          status: "Draft",
+          count: stats.test_cases_by_status.draft,
+          fill: "#71717a",
+        },
+        {
+          status: "Approved",
+          count: stats.test_cases_by_status.approved,
+          fill: "#10b981",
+        },
+        {
+          status: "Rejected",
+          count: stats.test_cases_by_status.rejected,
+          fill: "#ef4444",
+        },
+      ]
+    : [];
+
+  const testRunChartData = stats
+    ? [
+        {
+          status: "Queued",
+          count: stats.test_runs_by_status.queued,
+          fill: "#71717a",
+        },
+        {
+          status: "Running",
+          count: stats.test_runs_by_status.running,
+          fill: "#3b82f6",
+        },
+        {
+          status: "Passed",
+          count: stats.test_runs_by_status.passed,
+          fill: "#10b981",
+        },
+        {
+          status: "Failed",
+          count: stats.test_runs_by_status.failed,
+          fill: "#ef4444",
+        },
+      ]
+    : [];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+          <p className="text-sm text-muted-foreground">
+            Overview of your components, test cases, and test run results.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        <Button
+          render={<Link href="/components" />}
+          nativeButton={false}
+          variant="outline"
+          size="sm"
+        >
+          <Boxes />
+          View Components
+        </Button>
+      </div>
+
+      {isError ? (
+        <div className="flex flex-col items-start gap-3 rounded-lg border border-destructive/50 bg-destructive/5 p-6">
+          <div className="flex items-center gap-2 font-medium text-destructive">
+            <AlertCircle className="size-4" />
+            <span>Failed to load dashboard stats</span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {error instanceof Error
+              ? error.message
+              : "Could not fetch statistics from the API."}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <RefreshCw className={isFetching ? "animate-spin" : ""} />
+            Retry
+          </Button>
         </div>
-      </main>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Components
+                </CardTitle>
+                <Boxes className="size-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16" />
+                ) : (
+                  <div className="text-2xl font-bold">
+                    {stats?.components_count ?? 0}
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Tracked application screens
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Test Cases
+                </CardTitle>
+                <ClipboardList className="size-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16" />
+                ) : (
+                  <div className="text-2xl font-bold">
+                    {stats?.test_cases_count ?? 0}
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {stats
+                    ? `${stats.test_cases_by_status.approved} approved · ${stats.test_cases_by_status.draft} draft · ${stats.test_cases_by_status.rejected} rejected`
+                    : "Grouped by status"}
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Test Runs</CardTitle>
+                <PlayCircle className="size-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16" />
+                ) : (
+                  <div className="text-2xl font-bold">
+                    {stats?.test_runs_count ?? 0}
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {stats
+                    ? `${stats.test_runs_by_status.passed} passed · ${stats.test_runs_by_status.failed} failed`
+                    : "Grouped by result"}
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Executions Passed
+                </CardTitle>
+                <CheckCircle2 className="size-4 text-emerald-600" />
+              </CardHeader>
+              <CardContent>
+                {isLoading ? (
+                  <Skeleton className="h-8 w-16" />
+                ) : (
+                  <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                    {stats?.total_passed ?? 0}
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {stats ? `${stats.total_failed} total failed` : "Across all runs"}
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">
+                  Test Cases by Status
+                </CardTitle>
+                <CardDescription>
+                  Postgres GROUP BY distribution across Draft, Approved, and
+                  Rejected.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {isLoading ? (
+                  <Skeleton className="h-64 w-full" />
+                ) : (
+                  <ChartContainer config={chartConfig} className="h-64 w-full">
+                    <BarChart data={testCaseChartData} accessibilityLayer>
+                      <CartesianGrid vertical={false} />
+                      <XAxis
+                        dataKey="status"
+                        tickLine={false}
+                        axisLine={false}
+                        tickMargin={8}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <Bar dataKey="count" radius={[6, 6, 0, 0]}>
+                        {testCaseChartData.map((entry) => (
+                          <Cell key={entry.status} fill={entry.fill} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ChartContainer>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Test Runs by Result</CardTitle>
+                <CardDescription>
+                  Count of queued, running, passed, and failed runs.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {isLoading ? (
+                  <Skeleton className="h-64 w-full" />
+                ) : (
+                  <ChartContainer config={chartConfig} className="h-64 w-full">
+                    <BarChart data={testRunChartData} accessibilityLayer>
+                      <CartesianGrid vertical={false} />
+                      <XAxis
+                        dataKey="status"
+                        tickLine={false}
+                        axisLine={false}
+                        tickMargin={8}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <Bar dataKey="count" radius={[6, 6, 0, 0]}>
+                        {testRunChartData.map((entry) => (
+                          <Cell key={entry.status} fill={entry.fill} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ChartContainer>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
     </div>
   );
 }
