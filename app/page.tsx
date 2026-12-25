@@ -51,47 +51,47 @@ export default function DashboardPage() {
 
   const testCaseChartData = stats
     ? [
-        {
-          status: "Draft",
-          count: stats.test_cases_by_status.draft,
-          fill: "#71717a",
-        },
-        {
-          status: "Approved",
-          count: stats.test_cases_by_status.approved,
-          fill: "#10b981",
-        },
-        {
-          status: "Rejected",
-          count: stats.test_cases_by_status.rejected,
-          fill: "#ef4444",
-        },
-      ]
+      {
+        status: "Draft",
+        count: stats.test_cases_by_status.draft,
+        fill: "#71717a",
+      },
+      {
+        status: "Approved",
+        count: stats.test_cases_by_status.approved,
+        fill: "#10b981",
+      },
+      {
+        status: "Rejected",
+        count: stats.test_cases_by_status.rejected,
+        fill: "#ef4444",
+      },
+    ].filter((item) => item.count > 0)
     : [];
 
   const testRunChartData = stats
     ? [
-        {
-          status: "Queued",
-          count: stats.test_runs_by_status.queued,
-          fill: "#71717a",
-        },
-        {
-          status: "Running",
-          count: stats.test_runs_by_status.running,
-          fill: "#3b82f6",
-        },
-        {
-          status: "Passed",
-          count: stats.test_runs_by_status.passed,
-          fill: "#10b981",
-        },
-        {
-          status: "Failed",
-          count: stats.test_runs_by_status.failed,
-          fill: "#ef4444",
-        },
-      ]
+      {
+        status: "Queued",
+        count: stats.test_runs_by_status.queued,
+        fill: "#71717a",
+      },
+      {
+        status: "Running",
+        count: stats.test_runs_by_status.running,
+        fill: "#3b82f6",
+      },
+      {
+        status: "Passed",
+        count: stats.test_runs_by_status.passed,
+        fill: "#10b981",
+      },
+      {
+        status: "Failed",
+        count: stats.test_runs_by_status.failed,
+        fill: "#ef4444",
+      },
+    ].filter((item) => item.count > 0)
     : [];
 
   return (
@@ -232,13 +232,18 @@ export default function DashboardPage() {
                   Test Cases by Status
                 </CardTitle>
                 <CardDescription>
-                  Postgres GROUP BY distribution across Draft, Approved, and
-                  Rejected.
+                  Breakdown of test cases across Draft, Approved, and Rejected.
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 {isLoading ? (
                   <Skeleton className="h-64 w-full" />
+                ) : testCaseChartData.length === 0 ? (
+                  <div className="flex h-64 items-center justify-center">
+                    <p className="text-sm text-muted-foreground">
+                      No test cases recorded yet.
+                    </p>
+                  </div>
                 ) : (
                   <ChartContainer config={chartConfig} className="h-64 w-full">
                     <BarChart data={testCaseChartData} accessibilityLayer>
@@ -276,6 +281,12 @@ export default function DashboardPage() {
               <CardContent>
                 {isLoading ? (
                   <Skeleton className="h-64 w-full" />
+                ) : testRunChartData.length === 0 ? (
+                  <div className="flex h-64 items-center justify-center">
+                    <p className="text-sm text-muted-foreground">
+                      No test runs recorded yet.
+                    </p>
+                  </div>
                 ) : (
                   <ChartContainer config={chartConfig} className="h-64 w-full">
                     <BarChart data={testRunChartData} accessibilityLayer>

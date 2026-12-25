@@ -2,9 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, Loader2, X, XCircle } from "lucide-react";
 
 import { TestRunStatusBadge } from "@/components/status-badges";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -35,9 +36,11 @@ function formatShortTime(value: string | null): string {
 export function ActiveRunCard({
   componentId,
   activeRunId,
+  onClose,
 }: {
   componentId: string;
   activeRunId: number | null;
+  onClose?: () => void;
 }) {
   const queryClient = useQueryClient();
   const lastStatusRef = useRef<string | null>(null);
@@ -84,10 +87,22 @@ export function ActiveRunCard({
               "Test run finished with failures."}
           </CardDescription>
         </div>
-        <TestRunStatusBadge status={activeRun.status} />
+        <div className="flex items-center gap-2">
+          <TestRunStatusBadge status={activeRun.status} />
+          {onClose && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Dismiss active run"
+              onClick={onClose}
+            >
+              <X className="size-4" />
+            </Button>
+          )}
+        </div>
       </CardHeader>
-      <CardContent>
-        <div className="grid gap-3 sm:grid-cols-3">
+      <CardContent className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-4">
           <div className="flex items-center gap-2.5 rounded-md border bg-background p-3">
             <CheckCircle2 className="size-4 text-emerald-600" />
             <div>
@@ -113,6 +128,19 @@ export function ActiveRunCard({
               <Clock className="size-4 text-muted-foreground" />
             )}
             <div>
+              <p className="text-xs text-muted-foreground">Started</p>
+              <p className="text-xs font-medium">
+                {formatShortTime(activeRun.started_at)}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5 rounded-md border bg-background p-3">
+            {activeRun.status === "queued" || activeRun.status === "running" ? (
+              <Loader2 className="size-4 animate-spin text-blue-600" />
+            ) : (
+              <Clock className="size-4 text-muted-foreground" />
+            )}
+            <div>
               <p className="text-xs text-muted-foreground">Finished</p>
               <p className="text-xs font-medium">
                 {formatShortTime(activeRun.finished_at)}
@@ -120,12 +148,64 @@ export function ActiveRunCard({
             </div>
           </div>
         </div>
+
+        {activeRun.results && activeRun.results.length > 0 && (
+          <div className="space-y-1.5 border-t pt-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Test Case Results
+            </p>
+            <ul className="space-y-1.5">
+              {activeRun.results.map((item) => (
+                <li
+                  key={item.test_case_id}
+                  className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm ${item.status === "failed"
+                    ? "border-red-300 bg-red-50/70 dark:border-red-900 dark:bg-red-950/40"
+                    : "bg-background"
+                    }`}
+                >
+                  <div className="flex items-center gap-2">
+                    {item.status === "passed" ? (
+                      <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+                    ) : (
+                      <XCircle className="size-4 shrink-0 text-red-600" />
+                    )}
+                    <span
+                      className={
+                        item.status === "failed"
+                          ? "font-medium text-red-900 dark:text-red-200"
+                          : ""
+                      }
+                    >
+                      {item.title}
+                    </span>
+                  </div>
+                  <span
+                    className={`text-xs font-medium capitalize ${item.status === "passed"
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-red-600 dark:text-red-400"
+                      }`}
+                  >
+                    {item.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
 }
 
-export function RunHistoryCard({ componentId }: { componentId: string }) {
+export function RunHistoryCard({
+  componentId,
+  activeRunId,
+  onSelectRun,
+}: {
+  componentId: string;
+  activeRunId?: number | null;
+  onSelectRun?: (runId: number) => void;
+}) {
   const { data: runs, isLoading: isRunsLoading } = useQuery({
     queryKey: ["runs", componentId],
     queryFn: () => getComponentRuns(componentId),
@@ -167,7 +247,12 @@ export function RunHistoryCard({ componentId }: { componentId: string }) {
               ))
             ) : runs && runs.length > 0 ? (
               runs.map((run) => (
-                <TableRow key={run.id}>
+                <TableRow
+                  key={run.id}
+                  className={`${onSelectRun ? "cursor-pointer" : ""} ${activeRunId === run.id ? "bg-muted/60" : ""
+                    }`}
+                  onClick={() => onSelectRun?.(run.id)}
+                >
                   <TableCell className="pl-4 font-mono text-xs">
                     #{run.id}
                   </TableCell>

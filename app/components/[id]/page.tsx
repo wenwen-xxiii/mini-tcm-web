@@ -51,6 +51,11 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   deleteComponent,
   deleteTestCase,
   getComponent,
@@ -63,6 +68,12 @@ import type {
   TestCaseStatus,
   TestCaseStatusFilter,
 } from "@/lib/types";
+
+const STATUS_BORDER_ACCENT: Record<TestCaseStatus, string> = {
+  draft: "border-l-4 border-l-zinc-400 dark:border-l-zinc-600",
+  approved: "border-l-4 border-l-emerald-500",
+  rejected: "border-l-4 border-l-red-500",
+};
 
 const STATUS_FILTER_LABELS: Record<TestCaseStatusFilter, string> = {
   all: "All statuses",
@@ -345,7 +356,11 @@ function ComponentDetailContent({
       <div className="grid items-start gap-6 lg:grid-cols-12">
         {/* Left Column: Active Run + Test Cases */}
         <div className="space-y-6 lg:col-span-8">
-          <ActiveRunCard componentId={id} activeRunId={activeRunId} />
+          <ActiveRunCard
+            componentId={id}
+            activeRunId={activeRunId}
+            onClose={() => setActiveRunId(null)}
+          />
 
           <div className="space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -412,10 +427,15 @@ function ComponentDetailContent({
             ) : testCases && testCases.length > 0 ? (
               <div className="space-y-3">
                 {testCases.map((tc) => (
-                  <Card key={tc.id}>
-                    <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <CardTitle className="text-base">{tc.title}</CardTitle>
+                  <Card
+                    key={tc.id}
+                    className={`shadow-xs transition-shadow hover:shadow-sm ${STATUS_BORDER_ACCENT[tc.status]}`}
+                  >
+                    <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <CardTitle className="text-base leading-snug">
+                          {tc.title}
+                        </CardTitle>
                         <TestCaseStatusBadge status={tc.status} />
                       </div>
 
@@ -448,22 +468,36 @@ function ComponentDetailContent({
                           <X className="text-red-600" />
                           Reject
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Edit ${tc.title}`}
-                          onClick={() => setTestCaseToEdit(tc)}
-                        >
-                          <Pencil className="size-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Delete ${tc.title}`}
-                          onClick={() => setTestCaseToDelete(tc)}
-                        >
-                          <Trash2 className="text-destructive" />
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={`Edit ${tc.title}`}
+                                onClick={() => setTestCaseToEdit(tc)}
+                              />
+                            }
+                          >
+                            <Pencil className="size-4" />
+                          </TooltipTrigger>
+                          <TooltipContent>Edit test case</TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={`Delete ${tc.title}`}
+                                onClick={() => setTestCaseToDelete(tc)}
+                              />
+                            }
+                          >
+                            <Trash2 className="size-4 text-destructive" />
+                          </TooltipTrigger>
+                          <TooltipContent>Delete test case</TooltipContent>
+                        </Tooltip>
                       </div>
                     </CardHeader>
                     <CardContent className="grid gap-3 border-t pt-3 text-sm md:grid-cols-2">
@@ -506,7 +540,11 @@ function ComponentDetailContent({
         {/* Right Column: Add Test Case + Run History */}
         <div className="space-y-6 lg:sticky lg:top-20 lg:col-span-4">
           <CreateTestCaseForm componentId={id} />
-          <RunHistoryCard componentId={id} />
+          <RunHistoryCard
+            componentId={id}
+            activeRunId={activeRunId}
+            onSelectRun={(runId) => setActiveRunId(runId)}
+          />
         </div>
       </div>
 

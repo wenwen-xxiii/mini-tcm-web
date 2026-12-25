@@ -1,12 +1,23 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Boxes, FlaskConical, LayoutDashboard, LogOut } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -71,15 +82,18 @@ function ActiveSidebarNav() {
 export function AppSidebar({ user }: { user?: User }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const logoutMutation = useMutation({
     mutationFn: logout,
     onSuccess: () => {
+      setConfirmOpen(false);
       queryClient.clear();
       toast.success("Signed out.");
       router.push("/login");
     },
     onError: () => {
+      setConfirmOpen(false);
       queryClient.clear();
       router.push("/login");
     },
@@ -87,7 +101,7 @@ export function AppSidebar({ user }: { user?: User }) {
 
   return (
     <Sidebar>
-      <SidebarHeader className="border-b px-4 py-3">
+      <SidebarHeader className="border-b px-4 py-4">
         <Link href="/" className="flex items-center gap-2 font-semibold">
           <FlaskConical className="size-5 text-primary" />
           <span>Mini TCM</span>
@@ -95,7 +109,6 @@ export function AppSidebar({ user }: { user?: User }) {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Navigation</SidebarGroupLabel>
           <SidebarGroupContent>
             <Suspense fallback={<SidebarNavLinks pathname={null} />}>
               <ActiveSidebarNav />
@@ -104,7 +117,7 @@ export function AppSidebar({ user }: { user?: User }) {
         </SidebarGroup>
       </SidebarContent>
       {user && (
-        <SidebarFooter className="border-t p-3 pb-14">
+        <SidebarFooter className="border-t p-3 pb-8">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{user.name}</p>
@@ -112,16 +125,41 @@ export function AppSidebar({ user }: { user?: User }) {
                 {user.email}
               </p>
             </div>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              title="Sign out"
-              disabled={logoutMutation.isPending}
-              onClick={() => logoutMutation.mutate()}
-            >
-              <LogOut className="size-4" />
-              <span className="sr-only">Sign out</span>
-            </Button>
+            <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+              <AlertDialogTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    title="Sign out"
+                    disabled={logoutMutation.isPending}
+                  />
+                }
+              >
+                <LogOut className="size-4" />
+                <span className="sr-only">Sign out</span>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Sign out?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to sign out of Mini TCM?
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel disabled={logoutMutation.isPending}>
+                    Cancel
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    variant="destructive"
+                    disabled={logoutMutation.isPending}
+                    onClick={() => logoutMutation.mutate()}
+                  >
+                    {logoutMutation.isPending ? "Signing out..." : "Sign out"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </SidebarFooter>
       )}

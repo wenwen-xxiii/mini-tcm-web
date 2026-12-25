@@ -19,12 +19,19 @@ export interface TestCase {
   updated_at: string;
 }
 
+export interface TestRunCaseResult {
+  test_case_id: number;
+  title: string;
+  status: "passed" | "failed";
+}
+
 export interface TestRun {
   id: number;
   component_id: number;
   status: TestRunStatus;
   passed_count: number;
   failed_count: number;
+  results?: TestRunCaseResult[];
   started_at: string | null;
   finished_at: string | null;
   created_at: string;

@@ -157,6 +157,17 @@ export async function createComponent(
   return json.data;
 }
 
+export async function updateComponent(
+  id: string | number,
+  payload: Partial<CreateComponentPayload>
+): Promise<Component> {
+  const json = await apiFetch<{ data: Component }>(`/components/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+  return json.data;
+}
+
 export async function deleteComponent(id: string | number): Promise<void> {
   await apiFetch<void>(`/components/${id}`, {
     method: "DELETE",
