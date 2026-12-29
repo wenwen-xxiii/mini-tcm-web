@@ -10,6 +10,7 @@ import type {
   TestCaseProposal,
   TestCaseStatus,
   TestCaseStatusFilter,
+  TestEnvironment,
   TestRun,
   User,
 } from "@/lib/types";
@@ -363,7 +364,13 @@ export async function getComponentRuns(
 
 export async function startTestRun(
   componentId: string | number,
-  options?: { browsers?: BrowserType[]; target_url?: string }
+  options?: {
+    browsers?: BrowserType[];
+    test_environment_id?: number | null;
+    target_url?: string;
+    e2e_test_user_email?: string;
+    e2e_test_user_password?: string;
+  }
 ): Promise<TestRun> {
   const json = await apiFetch<{ data: TestRun }>(
     `/components/${componentId}/runs`,
@@ -379,12 +386,59 @@ export async function startGlobalRun(payload: {
   component_id?: number | null;
   suite_name?: string;
   browsers: BrowserType[];
+  test_environment_id?: number | null;
+  target_url?: string;
+  e2e_test_user_email?: string;
+  e2e_test_user_password?: string;
 }): Promise<TestRun> {
   const json = await apiFetch<{ data: TestRun }>("/runs", {
     method: "POST",
     body: JSON.stringify(payload),
   });
   return json.data;
+}
+
+// Test Environments
+
+export async function getEnvironments(): Promise<TestEnvironment[]> {
+  const json = await apiFetch<{ data: TestEnvironment[] }>("/environments");
+  return json.data;
+}
+
+export async function createEnvironment(payload: {
+  name: string;
+  target_url: string;
+  e2e_test_user_email?: string | null;
+  e2e_test_user_password?: string | null;
+  is_default?: boolean;
+}): Promise<TestEnvironment> {
+  const json = await apiFetch<{ data: TestEnvironment }>("/environments", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return json.data;
+}
+
+export async function updateEnvironment(
+  id: number,
+  payload: {
+    name?: string;
+    target_url?: string;
+    e2e_test_user_email?: string | null;
+    e2e_test_user_password?: string | null;
+    clear_password?: boolean;
+    is_default?: boolean;
+  }
+): Promise<TestEnvironment> {
+  const json = await apiFetch<{ data: TestEnvironment }>(`/environments/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+  return json.data;
+}
+
+export async function deleteEnvironment(id: number): Promise<void> {
+  await apiFetch<void>(`/environments/${id}`, { method: "DELETE" });
 }
 
 export async function getTestRun(runId: string | number): Promise<TestRun> {

@@ -19,14 +19,24 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { approveProposal, rejectProposal, retryGitSync } from "@/lib/api";
 import type { TestCaseProposal } from "@/lib/types";
+
+const PROPOSAL_BORDER_ACCENT: Record<TestCaseProposal["status"], string> = {
+  pending_review: "border-l-4 border-l-amber-500",
+  approved: "border-l-4 border-l-emerald-500",
+  rejected: "border-l-4 border-l-red-500",
+};
 
 const MonacoDiffEditor = dynamic(
   () => import("@monaco-editor/react").then((m) => m.DiffEditor),
@@ -128,11 +138,13 @@ export function ProposalDiffPanel({
   const latestSync = proposal.git_sync_records?.[0];
 
   return (
-    <Card>
-      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
+    <Card className={`shadow-xs ${PROPOSAL_BORDER_ACCENT[proposal.status]}`}>
+      <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <CardTitle className="text-base leading-snug">
+            {proposal.proposed_title}
+          </CardTitle>
           <div className="flex flex-wrap items-center gap-2">
-            <CardTitle className="text-base">{proposal.proposed_title}</CardTitle>
             <TestCaseStatusBadge status={proposal.status} />
             <Badge variant="outline" className="font-mono text-[11px]">
               {proposal.ai_provider} / {proposal.ai_model}
@@ -142,21 +154,23 @@ export function ProposalDiffPanel({
             ) : (
               <Badge variant="secondary">New test case</Badge>
             )}
+            {proposal.component_name && (
+              <span className="text-xs text-muted-foreground">
+                {proposal.component_name}
+              </span>
+            )}
           </div>
-          <CardDescription>
-            {proposal.component_name ? `${proposal.component_name} · ` : ""}
-            Expected: {proposal.proposed_expected_result}
-          </CardDescription>
         </div>
 
         {canReview && proposal.status === "pending_review" && (
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <Button
+              variant="outline"
               size="sm"
               disabled={approveMutation.isPending}
               onClick={() => approveMutation.mutate()}
             >
-              <Check />
+              <Check className="text-emerald-600" />
               {approveMutation.isPending
                 ? "Approving..."
                 : isEditing
@@ -166,25 +180,34 @@ export function ProposalDiffPanel({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setIsEditing((prev) => !prev)}
-            >
-              <Pencil />
-              {isEditing ? "View Diff" : "Edit"}
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
               disabled={rejectMutation.isPending}
               onClick={() => setShowRejectInput((prev) => !prev)}
             >
-              <X />
+              <X className="text-red-600" />
               Reject
             </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant={isEditing ? "secondary" : "ghost"}
+                    size="icon-sm"
+                    aria-label={isEditing ? "View diff" : "Edit proposal"}
+                    onClick={() => setIsEditing((prev) => !prev)}
+                  />
+                }
+              >
+                <Pencil className="size-4" />
+              </TooltipTrigger>
+              <TooltipContent>
+                {isEditing ? "Back to diff view" : "Edit proposal"}
+              </TooltipContent>
+            </Tooltip>
           </div>
         )}
       </CardHeader>
 
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 border-t pt-3">
         {showRejectInput && proposal.status === "pending_review" && (
           <div className="flex flex-col gap-2 rounded-md border bg-muted/40 p-3 sm:flex-row">
             <Input
@@ -202,6 +225,27 @@ export function ProposalDiffPanel({
             </Button>
           </div>
         )}
+
+        <div className="grid gap-3 text-sm md:grid-cols-2">
+          <div>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Steps
+            </p>
+            <ol className="list-inside list-decimal space-y-1 text-muted-foreground">
+              {proposal.proposed_steps.map((step, i) => (
+                <li key={i}>{step}</li>
+              ))}
+            </ol>
+          </div>
+          <div>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Expected Result
+            </p>
+            <p className="text-foreground/90">
+              {proposal.proposed_expected_result}
+            </p>
+          </div>
+        </div>
 
         {isEditing ? (
           <div className="space-y-3">
@@ -242,59 +286,46 @@ export function ProposalDiffPanel({
           </div>
         )}
 
-        <div className="grid gap-3 text-xs md:grid-cols-2">
-          <div>
-            <p className="mb-1 font-semibold uppercase tracking-wider text-muted-foreground">
-              Proposed Steps
-            </p>
-            <ol className="list-inside list-decimal space-y-0.5 text-muted-foreground">
-              {proposal.proposed_steps.map((step, i) => (
-                <li key={i}>{step}</li>
-              ))}
-            </ol>
-          </div>
-
-          {latestSync && (
-            <div className="rounded-md border bg-muted/30 p-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 font-medium">
-                  <GitBranch className="size-3.5" />
-                  <span className="font-mono">{latestSync.branch_name}</span>
-                </div>
-                <Badge variant="outline">{latestSync.status}</Badge>
+        {latestSync && (
+          <div className="rounded-md border bg-muted/30 p-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-medium">
+                <GitBranch className="size-3.5" />
+                <span className="font-mono">{latestSync.branch_name}</span>
               </div>
-              {latestSync.pr_url && (
-                <a
-                  href={latestSync.pr_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1 inline-flex items-center gap-1 text-primary underline"
-                >
-                  Open PR #{latestSync.pr_number}
-                  <ExternalLink className="size-3" />
-                </a>
-              )}
-              {latestSync.status === "failed" && (
-                <div className="mt-2 flex items-center justify-between gap-2 text-destructive">
-                  <span className="truncate">
-                    {latestSync.error_message || "Git sync failed"}
-                  </span>
-                  {canReview && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={retrySyncMutation.isPending}
-                      onClick={() => retrySyncMutation.mutate(latestSync.id)}
-                    >
-                      <RefreshCw />
-                      Retry PR
-                    </Button>
-                  )}
-                </div>
-              )}
+              <Badge variant="outline">{latestSync.status}</Badge>
             </div>
-          )}
-        </div>
+            {latestSync.pr_url && (
+              <a
+                href={latestSync.pr_url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1 inline-flex items-center gap-1 text-primary underline"
+              >
+                Open PR #{latestSync.pr_number}
+                <ExternalLink className="size-3" />
+              </a>
+            )}
+            {latestSync.status === "failed" && (
+              <div className="mt-2 flex items-center justify-between gap-2 text-destructive">
+                <span className="truncate">
+                  {latestSync.error_message || "Git sync failed"}
+                </span>
+                {canReview && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={retrySyncMutation.isPending}
+                    onClick={() => retrySyncMutation.mutate(latestSync.id)}
+                  >
+                    <RefreshCw />
+                    Retry PR
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

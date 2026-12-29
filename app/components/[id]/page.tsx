@@ -48,6 +48,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -65,6 +73,7 @@ import {
   deleteTestCase,
   getComponent,
   getCurrentUser,
+  getEnvironments,
   getTestCases,
   startTestRun,
   updateTestCase,
@@ -133,6 +142,8 @@ function ComponentDetailContent({
   const [selectedBrowsers, setSelectedBrowsers] = useState<BrowserType[]>([
     "chromium",
   ]);
+  const [runDialogOpen, setRunDialogOpen] = useState(false);
+  const [selectedEnvId, setSelectedEnvId] = useState<string>("default");
   const [activeRunId, setActiveRunId] = useState<number | null>(null);
   const [deleteComponentOpen, setDeleteComponentOpen] = useState(false);
   const [testCaseToEdit, setTestCaseToEdit] = useState<TestCase | null>(null);
@@ -226,9 +237,27 @@ function ComponentDetailContent({
     },
   });
 
+  const { data: environments = [] } = useQuery({
+    queryKey: ["environments"],
+    queryFn: getEnvironments,
+  });
+
+  const defaultEnv = environments.find((e) => e.is_default) ?? environments[0];
+  const activeEnvId =
+    selectedEnvId === "default"
+      ? defaultEnv
+        ? String(defaultEnv.id)
+        : ""
+      : selectedEnvId;
+
   const runTestsMutation = useMutation({
-    mutationFn: () => startTestRun(id, { browsers: selectedBrowsers }),
+    mutationFn: () =>
+      startTestRun(id, {
+        browsers: selectedBrowsers,
+        test_environment_id: activeEnvId ? Number(activeEnvId) : null,
+      }),
     onSuccess: (run) => {
+      setRunDialogOpen(false);
       setActiveRunId(run.id);
       queryClient.setQueryData(["run", run.id], run);
       queryClient.invalidateQueries({ queryKey: ["runs", id] });
@@ -331,7 +360,7 @@ function ComponentDetailContent({
                   </div>
                   <Button
                     size="sm"
-                    onClick={() => runTestsMutation.mutate()}
+                    onClick={() => setRunDialogOpen(true)}
                     disabled={runTestsMutation.isPending}
                   >
                     <Play />
@@ -630,6 +659,73 @@ function ComponentDetailContent({
           />
         </div>
       </div>
+
+      <Dialog open={runDialogOpen} onOpenChange={setRunDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Run Playwright Tests</DialogTitle>
+            <DialogDescription>
+              Select a saved environment to run Playwright tests against.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-medium text-muted-foreground">
+                  Target Environment
+                </label>
+                <Link
+                  href="/environments"
+                  className="text-xs text-primary underline"
+                >
+                  Manage environments
+                </Link>
+              </div>
+              {environments.length === 0 ? (
+                <p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
+                  No saved environments yet. Add one in{" "}
+                  <Link href="/environments" className="underline">
+                    Environments
+                  </Link>{" "}
+                  or start with the default `.env` target.
+                </p>
+              ) : (
+                <Select
+                  value={activeEnvId}
+                  onValueChange={(v) => setSelectedEnvId(v ?? "default")}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select environment..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {environments.map((env) => (
+                      <SelectItem key={env.id} value={String(env.id)}>
+                        {env.name} — {env.target_url}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setRunDialogOpen(false)}
+              disabled={runTestsMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => runTestsMutation.mutate()}
+              disabled={runTestsMutation.isPending}
+            >
+              <Play />
+              {runTestsMutation.isPending ? "Starting..." : "Start Run"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <EditTestCaseDialog
         componentId={id}

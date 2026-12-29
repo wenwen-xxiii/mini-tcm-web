@@ -8,6 +8,7 @@ import {
   Boxes,
   FlaskConical,
   GitPullRequest,
+  Globe,
   LayoutDashboard,
   LogOut,
   PlayCircle,
@@ -44,7 +45,7 @@ import type { User } from "@/lib/types";
 const navItems = [
   {
     title: "Dashboard",
-    href: "/",
+    href: "/dashboard",
     icon: LayoutDashboard,
   },
   {
@@ -61,6 +62,11 @@ const navItems = [
     title: "Test Runs",
     href: "/runs",
     icon: PlayCircle,
+  },
+  {
+    title: "Environments",
+    href: "/environments",
+    icon: Globe,
   },
 ];
 
@@ -119,7 +125,7 @@ export function AppSidebar({ user }: { user?: User }) {
   return (
     <Sidebar>
       <SidebarHeader className="border-b px-4 py-4">
-        <Link href="/" className="flex items-center gap-2 font-semibold">
+        <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
           <FlaskConical className="size-5 text-primary" />
           <div className="min-w-0">
             <span className="block truncate text-sm leading-tight">

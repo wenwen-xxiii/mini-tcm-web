@@ -30,7 +30,7 @@ export default function LoginPage() {
     onSuccess: (user) => {
       queryClient.setQueryData(["auth-user"], user);
       toast.success(`Welcome back, ${user.name}!`);
-      router.replace("/");
+      router.replace("/dashboard");
     },
     onError: (error) => {
       if (error instanceof ApiError && error.status === 422 && error.errors) {
@@ -103,6 +103,7 @@ export default function LoginPage() {
 
             <Button
               type="submit"
+              data-testid="login-form-submit"
               className="w-full"
               disabled={mutation.isPending}
             >

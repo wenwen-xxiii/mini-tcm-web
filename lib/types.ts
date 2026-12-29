@@ -147,6 +147,17 @@ export interface TestRunResult {
 
 export type TestRunCaseResult = TestRunResult;
 
+export interface TestEnvironment {
+  id: number;
+  name: string;
+  target_url: string;
+  e2e_test_user_email: string | null;
+  has_password: boolean;
+  is_default: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface TestRun {
   id: number;
   component_id: number | null;

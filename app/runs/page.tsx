@@ -35,6 +35,7 @@ import {
 import {
   getComponents,
   getCurrentUser,
+  getEnvironments,
   getGlobalRuns,
   startGlobalRun,
 } from "@/lib/api";
@@ -48,6 +49,7 @@ export default function RunsPage() {
   const [selectedBrowsers, setSelectedBrowsers] = useState<BrowserType[]>([
     "chromium",
   ]);
+  const [selectedEnvId, setSelectedEnvId] = useState<string>("default");
 
   const { data: user } = useQuery({
     queryKey: ["auth-user"],
@@ -61,6 +63,19 @@ export default function RunsPage() {
     queryKey: ["components", "all-select"],
     queryFn: () => getComponents({ page: 1 }),
   });
+
+  const { data: environments = [] } = useQuery({
+    queryKey: ["environments"],
+    queryFn: getEnvironments,
+  });
+
+  const defaultEnv = environments.find((e) => e.is_default) ?? environments[0];
+  const activeEnvId =
+    selectedEnvId === "default"
+      ? defaultEnv
+        ? String(defaultEnv.id)
+        : ""
+      : selectedEnvId;
 
   const { data: runsRes, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["global-runs"],
@@ -81,6 +96,7 @@ export default function RunsPage() {
           selectedComponentId === "all" ? null : Number(selectedComponentId),
         suite_name: selectedComponentId === "all" ? "full-suite" : undefined,
         browsers: selectedBrowsers,
+        test_environment_id: activeEnvId ? Number(activeEnvId) : null,
       }),
     onSuccess: (run) => {
       queryClient.invalidateQueries({ queryKey: ["global-runs"] });
@@ -117,14 +133,47 @@ export default function RunsPage() {
 
       {canRun && (
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Start a Test Run</CardTitle>
-            <CardDescription>
-              Choose a component or full suite and select target browsers.
-            </CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-base">Start a Test Run</CardTitle>
+              <CardDescription>
+                Pick a saved environment, component or full suite, and target
+                browsers.
+              </CardDescription>
+            </div>
+            <Button
+              render={<Link href="/environments" />}
+              nativeButton={false}
+              variant="outline"
+              size="sm"
+            >
+              Manage Environments
+            </Button>
           </CardHeader>
           <CardContent className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="flex flex-wrap items-center gap-3">
+              <Select
+                value={activeEnvId}
+                onValueChange={(v) => setSelectedEnvId(v ?? "default")}
+              >
+                <SelectTrigger className="w-60">
+                  <SelectValue placeholder="Select environment..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {environments.length === 0 ? (
+                    <SelectItem value="" disabled>
+                      No environments saved
+                    </SelectItem>
+                  ) : (
+                    environments.map((env) => (
+                      <SelectItem key={env.id} value={String(env.id)}>
+                        {env.name} ({env.target_url})
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+
               <Select
                 value={selectedComponentId}
                 onValueChange={(v) => setSelectedComponentId(v ?? "all")}
