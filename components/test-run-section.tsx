@@ -155,9 +155,9 @@ export function ActiveRunCard({
               Test Case Results
             </p>
             <ul className="space-y-1.5">
-              {activeRun.results.map((item) => (
+              {activeRun.results.map((item, index) => (
                 <li
-                  key={item.test_case_id}
+                  key={item.id ?? `${item.test_case_id ?? "res"}-${index}`}
                   className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm ${item.status === "failed"
                     ? "border-red-300 bg-red-50/70 dark:border-red-900 dark:bg-red-950/40"
                     : "bg-background"

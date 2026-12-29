@@ -17,8 +17,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Mini TCM — Test Case Manager",
-  description: "Manage UI components, test cases, and simulated test runs.",
+  title: "Test Suite Dashboard — sc-frontend E2E",
+  description:
+    "Doc-driven AI Playwright test generation, human diff review, test execution, and Jira bug tracking for sc-frontend.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

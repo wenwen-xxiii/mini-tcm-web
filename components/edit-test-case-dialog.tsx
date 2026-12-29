@@ -27,8 +27,10 @@ import type { TestCase, TestCaseStatus } from "@/lib/types";
 
 const STATUS_LABELS: Record<TestCaseStatus, string> = {
   draft: "Draft",
+  pending_review: "Pending Review",
   approved: "Approved",
   rejected: "Rejected",
+  outdated: "Outdated",
 };
 
 export function EditTestCaseDialog({

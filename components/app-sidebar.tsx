@@ -4,9 +4,17 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Boxes, FlaskConical, LayoutDashboard, LogOut } from "lucide-react";
+import {
+  Boxes,
+  FlaskConical,
+  GitPullRequest,
+  LayoutDashboard,
+  LogOut,
+  PlayCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 
+import { UserRoleBadge } from "@/components/status-badges";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,7 +33,6 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -44,6 +51,16 @@ const navItems = [
     title: "Components",
     href: "/components",
     icon: Boxes,
+  },
+  {
+    title: "Reviews",
+    href: "/reviews",
+    icon: GitPullRequest,
+  },
+  {
+    title: "Test Runs",
+    href: "/runs",
+    icon: PlayCircle,
   },
 ];
 
@@ -104,7 +121,14 @@ export function AppSidebar({ user }: { user?: User }) {
       <SidebarHeader className="border-b px-4 py-4">
         <Link href="/" className="flex items-center gap-2 font-semibold">
           <FlaskConical className="size-5 text-primary" />
-          <span>Mini TCM</span>
+          <div className="min-w-0">
+            <span className="block truncate text-sm leading-tight">
+              Test Suite Dashboard
+            </span>
+            <span className="block truncate text-[11px] font-normal text-muted-foreground">
+              sc-frontend E2E
+            </span>
+          </div>
         </Link>
       </SidebarHeader>
       <SidebarContent>
@@ -119,8 +143,11 @@ export function AppSidebar({ user }: { user?: User }) {
       {user && (
         <SidebarFooter className="border-t p-3 pb-8">
           <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{user.name}</p>
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex items-center gap-1.5">
+                <p className="truncate text-sm font-medium">{user.name}</p>
+                <UserRoleBadge role={user.role} />
+              </div>
               <p className="truncate text-xs text-muted-foreground">
                 {user.email}
               </p>
@@ -143,7 +170,7 @@ export function AppSidebar({ user }: { user?: User }) {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Sign out?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Are you sure you want to sign out of Mini TCM?
+                    Are you sure you want to sign out of Test Suite Dashboard?
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
